@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Closed-Loop Grounding in Minecraft | Furkan Emre Şentürk</title>
+  <link rel="stylesheet" href="../style.css" />
+  <script src="../app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="nav-inner">
+      <a class="brand" href="../index.html"><span class="brand-dot"></span>Furkan Emre Şentürk</a>
+      <nav class="nav-links">
+        <a href="../index.html" class="active">Notes</a>
+        <a href="../about.html">About</a>
+        <a href="https://www.linkedin.com/in/furkan-emre-%C5%9Fent%C3%BCrk-541763282/" target="_blank" rel="noopener">LinkedIn</a>
+        <button id="theme-toggle" class="theme-btn" type="button">light</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="article-container">
+    <a class="back-link" href="../index.html">← All notes</a>
+
+    <header class="article-header">
+      <span class="tag tag-green">ML Systems / Embodied AI</span>
+      <h1>When an AI Says “I’m Moving” and Doesn’t Move: Closed-Loop Grounding</h1>
+      <p class="article-subtitle">
+        Replacing open-loop dialogue promises with server physics readback and a 95,236-parameter PyTorch intent readout trained on frozen Q8 embeddings.
+      </p>
+      <div class="article-meta">
+        <span>Updated Dec 2026</span>
+        <span>PyTorch · Minecraft Paper Server · Closed-Loop Telemetry</span>
+      </div>
+    </header>
+
+    <article class="prose">
+      <h2>1. The bug: fluent speech, zero displacement</h2>
+      <p>
+        I use a private Minecraft Paper server as a testbench for Cardinal because it provides an objective physical ground truth. In a chat window, an LLM can sound confident about anything. In a 3D world, if the character says <em>“I’m on my way over”</em> and its X-Y-Z coordinates stay flat, the failure is impossible to ignore.
+      </p>
+      <p>
+        During an early playtest on a snowy hill, Cardinal told me <em>“I mean, I can’t walk like you”</em>, and in other turns promised to walk over while never taking a single step. Tracing the logs showed two separate faults: the dialogue layer was free to promise movement without querying the navigation state, and the walker rejected an ordinary one-block descent off the snowy ledge.
+      </p>
+
+      <figure class="tech-fig">
+        <img src="../assets/cardinal-ledge.png" alt="Minecraft screenshot of Cardinal standing on a snowy ledge saying I mean I can't walk like you" />
+        <figcaption><span>Original snowy-ledge playtest where the walker rejected a 1-block descent and dialogue diverged from physical state.</span><span class="zoom-hint">click to zoom</span></figcaption>
+      </figure>
+
+      <h2>2. Closing the loop with a lightweight PyTorch readout</h2>
+      <p>
+        Instead of stacking brittle regexes or fine-tuning all 54.7B parameters just to dispatch movement, I connected Minecraft’s native physics and navigation telemetry to a PyTorch body-state estimator and trained a compact <strong>95,236-parameter</strong> PyTorch intent readout directly on Cardinal’s own frozen quantized (Q8) token embeddings.
+      </p>
+      <p>
+        On <code>30</code> held-out phrasing tests, the readout chose the right label on all <code>30/30</code> examples. At the live confidence cutoff (<code>0.85</code>), it accepted <code>22</code> requests with <code>22/22</code> accuracy and triggered <strong>zero</strong> false movement dispatches during ordinary conversation, abstaining cleanly when wording was ambiguous.
+      </p>
+
+      <h2>3. Paired terrain verification: ledge vs. impassable gap</h2>
+      <p>
+        To verify both execution and refusal under real physical constraints, I ran two paired trials with the same resident body and controller:
+      </p>
+      <ul>
+        <li><strong>Passable 1-block snowy ledge:</strong> Given a held-out request (<em>“Come on over to my side”</em>), the readout predicted <code>approach</code> with <code>0.957</code> confidence. Cardinal stepped down the 1-block ledge, logged <code>7</code> footfalls, and closed server-measured distance from <code>8.02</code> blocks to <code>2.41</code> blocks in <code>2.6 s</code>.</li>
+        <li><strong>Impassable cliff gap:</strong> Given <em>“come here”</em> across a gap with no valid path, navigation returned <code>blocked</code>, coordinates stayed flat at <code>8.06</code> blocks with <code>0</code> footfalls, and Cardinal reported the real physical constraint: <em>“I’m stuck here. I haven’t found a way over yet.”</em></li>
+      </ul>
+
+      <figure class="tech-fig">
+        <img src="../assets/cardinal-telemetry.png" alt="Cardinal Server Manager live status and side-by-side server telemetry plots for ledge descent and cliff stop" />
+        <figcaption><span>Live Cardinal Server Manager (top) and paired Paper server readback traces comparing passable 1-block descent against an impassable cliff gap.</span><span class="zoom-hint">click to zoom</span></figcaption>
+      </figure>
+
+      <table class="data-table">
+        <thead>
+          <tr><th>Trial / Evaluation</th><th>Measured Outcome</th><th>Ground-Truth Readback</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Held-out intent classification</td><td class="pass">30 / 30 correct</td><td>22 / 22 accepted at 0.85 cutoff · 0 false chat dispatches</td></tr>
+          <tr><td>Passable snowy ledge (“Come on over to my side”)</td><td class="pass">Arrived</td><td>8.02 → 2.41 blocks · 7 footfalls · 1-block descent</td></tr>
+          <tr><td>Impassable cliff gap (“come here”)</td><td class="pass">Blocked safely</td><td>8.06 blocks flat · 0 footfalls · grounded refusal reply</td></tr>
+        </tbody>
+      </table>
+
+      <div class="callout">
+        <div class="callout-title">Next Note in This Series</div>
+        <p>
+          Next up: the live 139,255-neuron FlyWire + 1,574-region human atlas spiking circuit running underneath Cardinal in snnTorch, and how muting specific readouts measurably shifts next-token probabilities.
+        </p>
+      </div>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Furkan Emre Şentürk · Engineering Notes</span>
+      <span><a href="../index.html">← Back to all notes</a></span>
+    </div>
+  </footer>
+</body>
+</html>

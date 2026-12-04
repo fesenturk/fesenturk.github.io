@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>About | Furkan Emre Şentürk</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="nav-inner">
+      <a class="brand" href="index.html"><span class="brand-dot"></span>Furkan Emre Şentürk</a>
+      <nav class="nav-links">
+        <a href="index.html">Notes</a>
+        <a href="about.html" class="active">About</a>
+        <a href="https://www.linkedin.com/in/furkan-emre-%C5%9Fent%C3%BCrk-541763282/" target="_blank" rel="noopener">LinkedIn</a>
+        <button id="theme-toggle" class="theme-btn" type="button">light</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="article-container">
+    <a class="back-link" href="index.html">← All notes</a>
+
+    <header class="article-header">
+      <span class="tag">Profile</span>
+      <h1>About</h1>
+      <p class="article-subtitle">
+        Electrical &amp; Electronics Engineer working across safety-critical systems integration, RISC-V digital/physical design, and local ML hardware systems.
+      </p>
+    </header>
+
+    <article class="prose">
+      <p>
+        I work as a System Engineer at <strong>Alstom</strong> on safety-critical railway signalling and electronic control systems. My day-to-day work covers requirements traceability (IBM DOORS Next Generation), model-based systems engineering, and hands-on lab/field integration across physical processing units, PLCs, axle-counter evaluators, Linux services, and a 31-VM distributed interlocking environment.
+      </p>
+      <p>
+        Outside work, I build two long-running independent engineering projects:
+      </p>
+      <ul>
+        <li>
+          <strong>Twelve-Core RISC-V SoC &amp; Hardware Architecture:</strong> An original hierarchical CVA6 RV64 architecture with isolated compute domains, hardware supervision, measured Vivado timing closure on AMD ZCU102, OpenROAD/ASAP7 physical design with real routed memory blocks, formal equivalence checking in Yosys/ABC, and an ongoing eight-layer KiCad development carrier.
+        </li>
+        <li>
+          <strong>Cardinal (Cross-Architecture Model Fusion &amp; Embodied AI):</strong> A standalone 54.7B language model built by fusing two different architectures and running locally on system RAM plus a single 16 GB RTX 5070 Ti, paired with PyTorch/CUDA profiling, spiking neural circuits, and closed-loop verification inside Minecraft.
+        </li>
+      </ul>
+      <p>
+        I graduated with High Honours from <strong>TED University</strong> (B.Sc. Electrical &amp; Electronics Engineering, 3.57/4.00, 6th in department) and completed earlier internships at <strong>ASELSAN</strong> and the <strong>Turkish Standards Institute (TSE)</strong>. I am particularly interested in semiconductor and AI hardware, onboard space computing, and deeply integrated intelligent devices.
+      </p>
+
+      <h2>Engineering Stack</h2>
+      <div class="stack-grid">
+        <div class="stack-card">
+          <h3>Silicon &amp; FPGA</h3>
+          <p>SystemVerilog, Verilog, CVA6 / RISC-V, AXI4/AXI4-Lite, CDC/RDC, Vivado 2026.1, Verilator, Yosys/ABC (CEC), OpenROAD, KLayout, ASAP7 / IHP SG13G2 / Nangate45.</p>
+        </div>
+        <div class="stack-card">
+          <h3>ML Systems &amp; GPU</h3>
+          <p>PyTorch, CUDA, C++, snnTorch, ONNX Runtime, NVIDIA Nsight Systems, quantized local inference, latency/contention profiling, closed-loop evaluation.</p>
+        </div>
+        <div class="stack-card">
+          <h3>Systems &amp; Integration</h3>
+          <p>Safety-critical architecture, MBSE (Capella/SysML), IBM DOORS, Linux, VMware, TCP/UDP packet &amp; binary protocol analysis, PLC/hardware-in-the-loop bring-up.</p>
+        </div>
+        <div class="stack-card">
+          <h3>Electronics &amp; Signals</h3>
+          <p>KiCad 10, Altium Designer, ngspice, return-path &amp; power-rail review, MATLAB/Simulink, ISAR radar target modelling and Doppler/Matching Pursuit imaging.</p>
+        </div>
+      </div>
+
+      <h2>Contact</h2>
+      <p>
+        Open to engineering conversations and roles in silicon/ASIC, FPGA, AI hardware, AI computing research, ML systems, space computing, and systems engineering.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="https://www.linkedin.com/in/furkan-emre-%C5%9Fent%C3%BCrk-541763282/" target="_blank" rel="noopener">Connect on LinkedIn</a>
+        <a class="btn" href="mailto:femre.senturk@outlook.com">femre.senturk@outlook.com</a>
+      </div>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Furkan Emre Şentürk · Engineering Notes</span>
+      <span><a href="index.html">Back to notes</a></span>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Closing Routed FPGA Timing on AMD ZCU102 | Furkan Emre Şentürk</title>
+  <link rel="stylesheet" href="../style.css" />
+  <script src="../app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="nav-inner">
+      <a class="brand" href="../index.html"><span class="brand-dot"></span>Furkan Emre Şentürk</a>
+      <nav class="nav-links">
+        <a href="../index.html" class="active">Notes</a>
+        <a href="../about.html">About</a>
+        <a href="https://www.linkedin.com/in/furkan-emre-%C5%9Fent%C3%BCrk-541763282/" target="_blank" rel="noopener">LinkedIn</a>
+        <button id="theme-toggle" class="theme-btn" type="button">light</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="article-container">
+    <a class="back-link" href="../index.html">← All notes</a>
+
+    <header class="article-header">
+      <span class="tag tag-amber">FPGA / Timing</span>
+      <h1>Closing Routed FPGA Timing on AMD ZCU102 (−0.608 ns → +0.124 ns)</h1>
+      <p class="article-subtitle">
+        When post-synthesis slack didn’t survive routing, tracing interconnect delay (~78% of worst-path delay) led back to serial fault-control dependencies, fanout, and clock topology.
+      </p>
+      <div class="article-meta">
+        <span>Updated Nov 2026</span>
+        <span>AMD ZCU102 · Vivado 2026.1 · SystemVerilog</span>
+      </div>
+    </header>
+
+    <article class="prose">
+      <h2>1. The failure that synthesis hid</h2>
+      <p>
+        One implementation run on the FPGA safety-control target of my twelve-core RISC-V SoC project took nearly 100 minutes (<code>5,952.7 s</code>) and still failed routed timing. After synthesis, setup slack looked positive. After place-and-route, worst negative slack (WNS) dropped to <code>−0.608 ns</code> with <code>6,824</code> failing setup endpoints against the <code>9.999 ns</code> (~100 MHz) safety-clock requirement.
+      </p>
+      <p>
+        Inspecting the critical-path report immediately ruled out guessing with random tool flags: interconnect accounted for roughly <strong>78%</strong> of the worst path (<code>8.2 ns</code> of the <code>10.6 ns</code> total path delay). The physical router was fighting a structural problem in the RTL and clock tree.
+      </p>
+
+      <h2>2. Root cause and RTL + physical fixes</h2>
+      <p>
+        Tracing the failing endpoints uncovered three compounding bottlenecks:
+      </p>
+      <ul>
+        <li><strong>Serial fault/watchdog dependency:</strong> Memory-integrity checks fed serially into fault-summary and watchdog logic, creating deep combinational dependency cones with heavy fanout.</li>
+        <li><strong>Local congestion:</strong> High fanout out of the fault-control block pulled unrelated logic tightly together and stretched routing detours across clock regions.</li>
+        <li><strong>Clock topology:</strong> Suboptimal clock routing added avoidable skew on tight internal paths.</li>
+      </ul>
+      <p>
+        Rather than relaxing the <code>9.999 ns</code> clock or adding pipeline latency that would break the watchdog’s same-cycle safety contract, I refactored the fault summary to evaluate independent conditions in parallel while preserving exact same-cycle behavior, cleaned up the clock topology, and paired the revised RTL with a placement strategy tuned for interconnect delay.
+      </p>
+
+      <div class="fig-pair">
+        <figure class="tech-fig">
+          <img src="../assets/vivado-overview.png" alt="Vivado full device view of the routed safety-control target on ZCU102" />
+          <figcaption><span>Vivado device overview (AMD ZCU102)</span><span class="zoom-hint">click to zoom</span></figcaption>
+        </figure>
+        <figure class="tech-fig">
+          <img src="../assets/vivado-region.png" alt="Zoomed Vivado implemented region showing routed logic and interconnect" />
+          <figcaption><span>Implemented region after timing closure</span><span class="zoom-hint">click to zoom</span></figcaption>
+        </figure>
+      </div>
+
+      <h2>3. Accepted routed result &amp; verification</h2>
+      <p>
+        Post-route timing closed cleanly with zero failing internal setup, hold, or pulse-width endpoints across all <code>67,492</code> routable nets. To prove the rewritten fault logic did not alter safety behavior, I verified equivalence and ran <code>114,688</code> direct comparisons between original and revised RTL alongside <code>15</code> assertion-enabled regression testbenches.
+      </p>
+
+      <figure class="tech-fig">
+        <img src="../assets/vivado-timing.png" alt="Vivado Design Timing Summary showing +0.124 ns WNS, +0.014 ns WHS, and 0 failing endpoints" />
+        <figcaption><span>Vivado Design Timing Summary: +0.124 ns WNS, +0.014 ns WHS, 0 failing endpoints out of 28,695.</span><span class="zoom-hint">click to zoom</span></figcaption>
+      </figure>
+
+      <table class="data-table">
+        <thead>
+          <tr><th>Metric</th><th>Baseline Routed</th><th>Accepted Routed</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Safety clock period</td><td class="num">9.999 ns (~100 MHz)</td><td class="num">9.999 ns (~100 MHz)</td></tr>
+          <tr><td>Worst setup slack (WNS)</td><td class="num">−0.608 ns</td><td class="pass">+0.124 ns</td></tr>
+          <tr><td>Failing setup endpoints</td><td class="num">6,824</td><td class="pass">0 / 28,695</td></tr>
+          <tr><td>Worst hold slack (WHS)</td><td class="num">-</td><td class="pass">+0.014 ns (0 failing)</td></tr>
+          <tr><td>Routable nets</td><td class="num">-</td><td class="num">67,492 routed</td></tr>
+        </tbody>
+      </table>
+
+      <div class="callout">
+        <div class="callout-title">Honest Scope &amp; Open Gates</div>
+        <ul>
+          <li>This closure belongs specifically to the internal FPGA safety-control target, not the complete twelve-core chip on FPGA.</li>
+          <li>Remaining setup (<code>+0.124 ns</code>) and hold (<code>+0.014 ns</code>) margins are tight; external board-level I/O timing, hardware bring-up, and qualification remain open gates.</li>
+        </ul>
+      </div>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Furkan Emre Şentürk · Engineering Notes</span>
+      <span><a href="../index.html">← Back to all notes</a></span>
+    </div>
+  </footer>
+</body>
+</html>

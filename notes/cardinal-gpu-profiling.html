@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Profiling a Local 54.7B AI System on One RTX 5070 Ti | Furkan Emre Şentürk</title>
+  <link rel="stylesheet" href="../style.css" />
+  <script src="../app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="nav-inner">
+      <a class="brand" href="../index.html"><span class="brand-dot"></span>Furkan Emre Şentürk</a>
+      <nav class="nav-links">
+        <a href="../index.html" class="active">Notes</a>
+        <a href="../about.html">About</a>
+        <a href="https://www.linkedin.com/in/furkan-emre-%C5%9Fent%C3%BCrk-541763282/" target="_blank" rel="noopener">LinkedIn</a>
+        <button id="theme-toggle" class="theme-btn" type="button">light</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="article-container">
+    <a class="back-link" href="../index.html">← All notes</a>
+
+    <header class="article-header">
+      <span class="tag tag-green">ML Systems / CUDA</span>
+      <h1>Profiling a Local 54.7B AI System on One RTX 5070 Ti: 19.2× Kernel vs. 2.9× End-to-End</h1>
+      <p class="article-subtitle">
+        Measuring a PyTorch state update from CPU input to CPU result in NVIDIA Nsight Systems, and why the end-to-end simulation speedup is the number that actually matters.
+      </p>
+      <div class="article-meta">
+        <span>Updated Nov 2026</span>
+        <span>PyTorch · CUDA · NVIDIA Nsight Systems · RTX 5070 Ti</span>
+      </div>
+    </header>
+
+    <article class="prose">
+      <h2>1. Context: Cardinal on a single 16 GB desktop GPU</h2>
+      <p>
+        <strong>Cardinal</strong> is an independent AI systems project built to explore two questions: what a language model can inherit when two different architectures are fused into one standalone 54.7B checkpoint with its own tokenizer, and what it can learn from grounded interaction inside a live Minecraft world.
+      </p>
+      <p>
+        Running the language model alongside a live neural state controller on one desktop machine (system RAM + a single 16 GB RTX 5070 Ti) forces disciplined latency and memory budgeting. Every millisecond spent copying tensors or stalling the GPU shows up directly in interactive response time.
+      </p>
+
+      <h2>2. Microbenchmark vs. what the full loop actually gets</h2>
+      <p>
+        When moving Cardinal’s recurrent state update from CPU to GPU in PyTorch, I deliberately timed the boundary honestly: start the clock with the input sitting on the CPU, transfer to the GPU, execute, and stop the clock only when the result comes back to the CPU.
+      </p>
+      <p>
+        Across <code>32</code> timed runs per device (after 5 warm-ups, with the fixed weight matrix resident on the GPU), median single-update latency dropped from <code>10.55 ms</code> on one CPU thread to <code>0.55 ms</code> on the RTX 5070 Ti (a <strong>19.2×</strong> speedup), with a maximum absolute numerical difference of <code>1.49 × 10⁻⁷</code> against the CPU reference.
+      </p>
+      <p>
+        In isolation, <code>19.2×</code> sounds huge. Once I wrapped the update back into the full nine-step simulation loop with all surrounding host orchestration included (7 timed runs per device), total runtime dropped from <code>233 ms</code> to <code>81 ms</code> (a <strong>2.9×</strong> end-to-end speedup). That second figure is what actually tells you whether the GPU path is worth keeping and where the next bottleneck moved.
+      </p>
+
+      <figure class="tech-fig">
+        <img src="../assets/cardinal-runtime.png" alt="Cardinal Server Manager status panel and CPU vs RTX 5070 Ti runtime comparison table" />
+        <figcaption><span>Cardinal Server Manager live status paired with the single-update (19.2×) and nine-step simulation (2.9×) benchmarks.</span><span class="zoom-hint">click to zoom</span></figcaption>
+      </figure>
+
+      <h2>3. Inspecting a single update in NVIDIA Nsight Systems</h2>
+      <p>
+        To verify what actually happened on the wire and on the GPU, I captured an NVIDIA Nsight Systems trace across five consecutive state updates. Call #2 completed in <code>0.53 ms</code> end-to-end (<code>440.255 µs</code> GPU span inside a <code>530.075 µs</code> host call), clearly separating host-to-device copy, sparse matrix-vector execution (<code>cusparse::csrmv_v3_kernel</code>), and device-to-host readback. Across the five recorded calls, Nsight logged <code>15</code> GPU kernel launches and <code>10</code> memory copies.
+      </p>
+
+      <figure class="tech-fig">
+        <img src="../assets/cardinal-nsight.png" alt="NVIDIA Nsight Systems trace showing GPU kernels, host-to-device and device-to-host copies across five calls" />
+        <figcaption><span>NVIDIA Nsight Systems timeline for a 0.53 ms state update and event durations across five consecutive calls.</span><span class="zoom-hint">click to zoom</span></figcaption>
+      </figure>
+
+      <table class="data-table">
+        <thead>
+          <tr><th>Measurement</th><th>CPU (1 thread)</th><th>RTX 5070 Ti</th><th>Ratio</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>One state update (CPU→GPU→CPU, 32 runs)</td><td class="num">10.55 ms</td><td class="num">0.55 ms</td><td class="pass">19.2×</td></tr>
+          <tr><td>Nine simulation steps (end-to-end, 7 runs)</td><td class="num">233 ms</td><td class="num">81 ms</td><td class="pass">2.9×</td></tr>
+          <tr><td>Max abs numerical diff vs. CPU reference</td><td class="num">-</td><td class="num">1.49 × 10⁻⁷</td><td class="pass">Verified</td></tr>
+          <tr><td>Nsight trace (5 calls)</td><td class="num">-</td><td class="num">15 kernels · 10 copies</td><td class="num">~0.48–0.76 ms/call</td></tr>
+        </tbody>
+      </table>
+
+      <div class="callout">
+        <div class="callout-title">Measurement Scope</div>
+        <p>
+          The <code>19.2×</code> speedup compares against a single CPU thread with fixed weights resident on GPU, while the <code>2.9×</code> figure reflects the nine-step simulation with surrounding host work. The <code>0.53 ms</code> Nsight timeline and the <code>0.55 ms</code> benchmark median come from separate runs.
+        </p>
+      </div>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Furkan Emre Şentürk · Engineering Notes</span>
+      <span><a href="../index.html">← Back to all notes</a></span>
+    </div>
+  </footer>
+</body>
+</html>

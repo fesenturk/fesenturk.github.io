@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Furkan Emre Şentürk | Systems, Silicon & ML Hardware Notes</title>
+  <meta name="description" content="Engineering notes on twelve-core CVA6 RISC-V SoC physical design, AMD ZCU102 FPGA timing closure, and local PyTorch/CUDA AI systems." />
+  <link rel="stylesheet" href="style.css" />
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="nav-inner">
+      <a class="brand" href="index.html"><span class="brand-dot"></span>Furkan Emre Şentürk</a>
+      <nav class="nav-links">
+        <a href="index.html" class="active">Notes</a>
+        <a href="about.html">About</a>
+        <a href="https://www.linkedin.com/in/furkan-emre-%C5%9Fent%C3%BCrk-541763282/" target="_blank" rel="noopener">LinkedIn</a>
+        <button id="theme-toggle" class="theme-btn" type="button">light</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-banner">
+        <img src="assets/banner-hero.png" alt="Routed CVA6 RV64 CPU tile GDSII layout transitioning into a 3D spiking connectome" />
+      </div>
+      <p class="hero-eyebrow">Silicon · FPGA · Safety-Critical Systems · ML Hardware</p>
+      <h1>Engineering Notes</h1>
+      <p class="hero-lead">
+        I’m an Electrical &amp; Electronics Engineer working on safety-critical railway control systems at Alstom, and independently building a twelve-core CVA6 RISC-V SoC alongside Cardinal, a local PyTorch/CUDA AI research system. These notes document measured results, tool traces, and open gates without hiding what broke along the way.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#notes">Read the notes</a>
+        <a class="btn" href="about.html">Background &amp; stack</a>
+        <a class="btn" href="https://www.linkedin.com/in/furkan-emre-%C5%9Fent%C3%BCrk-541763282/" target="_blank" rel="noopener">LinkedIn profile</a>
+        <a class="btn" href="mailto:femre.senturk@outlook.com">Email</a>
+      </div>
+
+      <div class="metrics-strip">
+        <div class="metric-box">
+          <div class="metric-label">CPU Tile (ASAP7)</div>
+          <div class="metric-val">2.26M cells</div>
+          <div class="metric-sub">52 routed memories · 111.3M RC</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">FPGA Closure</div>
+          <div class="metric-val">+0.124 ns</div>
+          <div class="metric-sub">ZCU102 WNS · 0 failing endpoints</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">Local AI Runtime</div>
+          <div class="metric-val">54.7B · 16 GB</div>
+          <div class="metric-sub">19.2× update · 2.9× 9-step GPU</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">Verification</div>
+          <div class="metric-val">Yosys · Vivado</div>
+          <div class="metric-sub">CEC · Nsight · Server readback</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="notes">
+      <div class="section-head">
+        <h2>Selected Technical Notes</h2>
+        <div class="filter-bar" role="group" aria-label="Filter notes by topic">
+          <button class="filter-pill active" data-filter="all" type="button">all (4)</button>
+          <button class="filter-pill" data-filter="asic" type="button">silicon / asic</button>
+          <button class="filter-pill" data-filter="fpga" type="button">fpga</button>
+          <button class="filter-pill" data-filter="ml" type="button">ml systems</button>
+        </div>
+      </div>
+
+      <div class="notes-grid">
+        <a class="note-card" data-category="asic" href="notes/cva6-cpu-tile.html">
+          <div class="note-thumb">
+            <img src="assets/cva6-tile-full.png" alt="Full routed CVA6 RV64 CPU tile GDSII layout" />
+          </div>
+          <div class="note-body">
+            <div class="note-meta">
+              <span class="tag">Silicon / ASIC</span>
+              <span>Nov–Dec 2026</span>
+            </div>
+            <h3>From a 2 KiB Latch Cache to a 2.26M-Cell CVA6 RISC-V CPU Tile</h3>
+            <p>
+              Duty-cycle sensitivity down to 0.22 ps on a four-bank cache, followed by stitching 52 real routed memory blocks into a 1.41 × 1.02 mm CVA6 tile with 111.3M extracted RC parasitics and formal equivalence.
+            </p>
+            <div class="note-foot">
+              <span>Read note →</span>
+              <span>5 figures</span>
+            </div>
+          </div>
+        </a>
+
+        <a class="note-card" data-category="ml" href="notes/cardinal-grounded-control.html">
+          <div class="note-thumb">
+            <img src="assets/cardinal-telemetry.png" alt="Cardinal Server Manager and paired Minecraft walking telemetry" />
+          </div>
+          <div class="note-body">
+            <div class="note-meta">
+              <span class="tag tag-green">ML Systems / Embodied AI</span>
+              <span>Dec 2026</span>
+            </div>
+            <h3>When an AI Says “I’m Moving” and Doesn’t Move: Closed-Loop Grounding</h3>
+            <p>
+              Connecting live game-server physics to a 95,236-parameter PyTorch intent readout on frozen Q8 embeddings, comparing a 1-block snowy ledge descent against an impassable cliff gap.
+            </p>
+            <div class="note-foot">
+              <span>Read note →</span>
+              <span>2 figures</span>
+            </div>
+          </div>
+        </a>
+
+        <a class="note-card" data-category="ml" href="notes/cardinal-gpu-profiling.html">
+          <div class="note-thumb">
+            <img src="assets/cardinal-nsight.png" alt="NVIDIA Nsight Systems timeline for Cardinal PyTorch GPU update" />
+          </div>
+          <div class="note-body">
+            <div class="note-meta">
+              <span class="tag tag-green">ML Systems / CUDA</span>
+              <span>Nov 2026</span>
+            </div>
+            <h3>Profiling a Local 54.7B AI System on One RTX 5070 Ti: 19.2× vs. 2.9×</h3>
+            <p>
+              Why a single PyTorch state update sped up 19.2× (10.55 ms to 0.55 ms) in NVIDIA Nsight Systems while the full nine-step simulation sped up 2.9×, and which number actually governs design decisions.
+            </p>
+            <div class="note-foot">
+              <span>Read note →</span>
+              <span>2 figures</span>
+            </div>
+          </div>
+        </a>
+
+        <a class="note-card" data-category="fpga" href="notes/fpga-timing-closure.html">
+          <div class="note-thumb">
+            <img src="assets/vivado-region.png" alt="AMD Vivado routed implementation on ZCU102 FPGA" />
+          </div>
+          <div class="note-body">
+            <div class="note-meta">
+              <span class="tag tag-amber">FPGA / Timing</span>
+              <span>Nov 2026</span>
+            </div>
+            <h3>Closing Routed FPGA Timing on AMD ZCU102 (−0.608 ns → +0.124 ns)</h3>
+            <p>
+              How a 100-minute routing run missed timing when interconnect accounted for ~78% of worst-path delay, and how parallelizing fault supervision and fixing clock topology cleared all 6,824 failing endpoints.
+            </p>
+            <div class="note-foot">
+              <span>Read note →</span>
+              <span>3 figures</span>
+            </div>
+          </div>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Furkan Emre Şentürk · Engineering Notes</span>
+      <span>Static site · Zero trackers · Click any figure to zoom</span>
+    </div>
+  </footer>
+</body>
+</html>

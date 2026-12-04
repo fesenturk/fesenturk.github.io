@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>From a 2 KiB Latch Cache to a 2.26M-Cell CVA6 CPU Tile | Furkan Emre Şentürk</title>
+  <link rel="stylesheet" href="../style.css" />
+  <script src="../app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="nav-inner">
+      <a class="brand" href="../index.html"><span class="brand-dot"></span>Furkan Emre Şentürk</a>
+      <nav class="nav-links">
+        <a href="../index.html" class="active">Notes</a>
+        <a href="../about.html">About</a>
+        <a href="https://www.linkedin.com/in/furkan-emre-%C5%9Fent%C3%BCrk-541763282/" target="_blank" rel="noopener">LinkedIn</a>
+        <button id="theme-toggle" class="theme-btn" type="button">light</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="article-container">
+    <a class="back-link" href="../index.html">← All notes</a>
+
+    <header class="article-header">
+      <span class="tag">Silicon / ASIC</span>
+      <h1>From a 2 KiB Latch Cache to a 2.26M-Cell CVA6 RISC-V CPU Tile</h1>
+      <p class="article-subtitle">
+        Qualifying a four-bank latch memory across duty cycles on predictive ASAP7, then stitching 52 real routed memory blocks into a full CVA6 RV64 CPU tile with 111.3M extracted RC parasitics and formal equivalence.
+      </p>
+      <div class="article-meta">
+        <span>Updated Dec 2026</span>
+        <span>Predictive ASAP7 · OpenROAD · KLayout · Yosys / ABC</span>
+      </div>
+    </header>
+
+    <article class="prose">
+      <h2>1. Why start with real routed memories</h2>
+      <p>
+        A common shortcut in academic and independent RISC-V physical flows is leaving SRAMs as abstract black boxes with optimistic timing proxies. That hides the actual routing congestion, port-alignment constraints, and wire parasitics where processor logic meets memory arrays.
+      </p>
+      <p>
+        For my twelve-core CVA6 SoC research project, I built the physical flow bottom-up: qualify a <code>64×64</code> physical latch bank first, compose four banks into a routed <code>256×64</code> (2 KiB) cache memory, verify its timing across corners and clock duty cycles, and only then stitch those real physical layouts into the CVA6 CPU tile.
+      </p>
+
+      <h2>2. The 0.22 ps duty-cycle surprise on the 2 KiB cache</h2>
+      <p>
+        On the standalone routed 2 KiB cache memory (four banks of latches, 44,440 cells), I kept the clock period fixed at <code>1 ns</code> and checked setup and hold across three predictive ASAP7 corners (FF, TT, SS) and three clock duty cycles (40%, 50%, 60% high).
+      </p>
+      <p>
+        All nine cases passed both setup and hold, but moving the falling edge by just <code>100 ps</code> completely changed what limited the circuit. In the slow corner with a 50/50 clock, the tightest path started at the write-enable input and had <code>59.93 ps</code> of setup slack. Shifting to a 60% high clock shrank the low phase from <code>500 ps</code> to <code>400 ps</code>, and the critical path jumped to a storage latch feeding a register, passing by only <code>0.22 ps</code> (<code>+0.21738 ps</code>). Stopping at the standard 50/50 sweep would have missed how close that latch-to-register boundary sat to failure.
+      </p>
+
+      <div class="fig-pair">
+        <figure class="tech-fig">
+          <img src="../assets/cache-layout.png" alt="KLayout routed layout of the 2 KiB four-bank latch cache memory" />
+          <figcaption><span>Routed 2 KiB four-bank cache layout (KLayout)</span><span class="zoom-hint">click to zoom</span></figcaption>
+        </figure>
+        <figure class="tech-fig">
+          <img src="../assets/cache-timing.png" alt="Worst setup slack across 40%, 50%, and 60% duty cycles and FF/TT/SS corners" />
+          <figcaption><span>Nine-case setup slack sweep (SS 60% = +0.22 ps)</span><span class="zoom-hint">click to zoom</span></figcaption>
+        </figure>
+      </div>
+
+      <h2>3. Scaling up to the full CVA6 RV64 CPU tile</h2>
+      <p>
+        With the physical memory blocks qualified, the next milestone was integrating them into a complete CVA6 RV64 CPU tile rather than black-box placeholders. Each tile holds <strong>40</strong> of the four-bank <code>256×64</code> cache blocks plus <strong>12</strong> standalone <code>64×64</code> banks (52 real routed memory blocks total) inside a <code>1,413.5 µm × 1,023.6 µm</code> (<code>1.45 mm²</code>) layout.
+      </p>
+
+      <figure class="tech-fig">
+        <img src="../assets/cva6-tile-full.png" alt="Full routed CVA6 RV64 CPU tile GDSII showing 40 four-bank caches and 12 standalone banks" />
+        <figcaption><span>Full routed CVA6 RV64 CPU tile GDSII (1,413.5 × 1,023.6 µm). The 40 four-bank caches form the upper 8×5 grid, 12 standalone banks sit along the bottom row, and dense upper-metal buses run through the central channel.</span><span class="zoom-hint">click to zoom</span></figcaption>
+      </figure>
+
+      <figure class="tech-fig">
+        <img src="../assets/cva6-tile-zoom.png" alt="Close-up KLayout view of the central routing trunk between four-bank cache arrays" />
+        <figcaption><span>Zoom into the central routing highway where standard-cell CPU logic stitches into the four-bank cache arrays.</span><span class="zoom-hint">click to zoom</span></figcaption>
+      </figure>
+
+      <h2>4. Verification, flat RC extraction, and receipts</h2>
+      <p>
+        A layout image on its own proves nothing until connectivity, equivalence, and parasitic retention are verified against the source netlist. Before advancing to full-tile timing, the composed tile passed formal equivalence, strict geometry readback, and full flat parasitic RC stitching:
+      </p>
+
+      <table class="data-table">
+        <thead>
+          <tr><th>Gate / Measurement</th><th>Measured Result</th><th>Notes</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Total placed cells</td><td class="num">2,259,635</td><td>704,512 latches · 40,408 flip-flops</td></tr>
+          <tr><td>Physical memory blocks</td><td class="num">52 blocks</td><td>40 × 256×64 (2 KiB) + 12 × 64×64 banks</td></tr>
+          <tr><td>Formal equivalence (Yosys / ABC CEC)</td><td class="pass">PASS</td><td>Gate-level physical tile matched to RTL with proven memory blocks</td></tr>
+          <tr><td>Boundary module proof</td><td class="pass">626 / 626</td><td>Declared C4 module boundaries formally verified</td></tr>
+          <tr><td>Strict geometry identity readback</td><td class="pass">0 diffs</td><td>843,828 net-layer conductor groups compared</td></tr>
+          <tr><td>Block-port junctions stitched</td><td class="num">7,156</td><td>7,672 total aliases; 516 single-terminal RC nets retained (0 dropped)</td></tr>
+          <tr><td>Extracted parasitic capacitors (CAP)</td><td class="num">89,953,053</td><td>Flat composed SPEF (1.53 GB compressed)</td></tr>
+          <tr><td>Extracted parasitic resistors (RES)</td><td class="num">21,331,757</td><td>4,499,324 net name-map entries; 9.37 GB peak RSS during composition</td></tr>
+        </tbody>
+      </table>
+
+      <figure class="tech-fig">
+        <img src="../assets/cva6-tile-summary.png" alt="Summary of accepted CVA6 tile verification gates and open STA gate" />
+        <figcaption><span>Summary of accepted tile gates and the next open gate (extracted SS/TT/FF STA).</span><span class="zoom-hint">click to zoom</span></figcaption>
+      </figure>
+
+      <div class="callout">
+        <div class="callout-title">Honest Scope &amp; Open Gates</div>
+        <ul>
+          <li><strong>Extracted tile timing is next:</strong> Serial SS/TT/FF static timing analysis on the full flat 111.3M-element RC tile is the immediate open gate, so no full-tile extracted Fmax is claimed here yet.</li>
+          <li><strong>Research PDK scope:</strong> Predictive ASAP7 is a research technology model, not commercial foundry DRC/LVS signoff, and latch-based standard-cell memories are denser-area research substitutes rather than foundry SRAM macros.</li>
+          <li><strong>Full-chip integration follows tile STA:</strong> Twelve-core physical floorplanning, routing, and stitched timing come after the single-tile extracted STA gate closes.</li>
+        </ul>
+      </div>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Furkan Emre Şentürk · Engineering Notes</span>
+      <span><a href="../index.html">← Back to all notes</a></span>
+    </div>
+  </footer>
+</body>
+</html>

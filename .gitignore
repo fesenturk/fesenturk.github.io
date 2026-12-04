@@ -1,0 +1,5 @@
+.cloud-handoff.json
+.rclone-filter
+_cloud_handoff/
+.DS_Store
+Thumbs.db
